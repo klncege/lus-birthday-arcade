@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lu's Birthday Arcade</title>
+<link rel="stylesheet" href="css/styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<div class="slideshow-bg" id="slideshow-bg"></div>
+
+<div class="page-wrap">
+  <div class="arcade-root" id="root">
+    <div class="arcade-header">
+      <div>
+        <p class="arcade-title">💖 Lu's Birthday Arcade</p>
+        <p class="arcade-sub" id="greeting">Loading…</p>
+        <span class="player-pill" id="player-pill" style="display:none;" onclick="window.switchPlayer()"></span>
+      </div>
+      <div class="coin-pill">🪙 <span id="coin-count">0</span> XP</div>
+    </div>
+    <div class="photo-banner" id="photo-banner"></div>
+    <div class="tab-row" id="tab-row">
+      <button class="tab-btn active" id="tab-map" onclick="showTab('map')">🗺️ Map</button>
+      <button class="tab-btn" id="tab-presents" onclick="showTab('presents')">🎁 Presents</button>
+      <button class="tab-btn" id="tab-leaderboard" onclick="showTab('leaderboard')">🏆 Board</button>
+      <button class="tab-btn" id="tab-card" onclick="showTab('card')">💌 Card</button>
+    </div>
+    <div id="content"><div class="loading">Loading…</div></div>
+    <button class="reset-btn" onclick="resetGame()">Reset my progress</button>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
