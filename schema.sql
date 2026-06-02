@@ -28,7 +28,7 @@ create table if not exists public.stations (
 create table if not exists public.questions (
   id           uuid primary key default gen_random_uuid(),
   station_id   text not null references public.stations(id) on delete cascade,
-  type         text not null check (type in ('mcq','slider','rank','trait','cat','photo-pick','fuzzy-text','grid-pick','blind-rank','photo-sort','ai-spot')),
+  type         text not null check (type in ('mcq','slider','rank','trait','cat','photo-pick','fuzzy-text','grid-pick','blind-rank','photo-sort','ai-spot','color-pick')),
   prompt       text not null,
   sub          text,
   media_url    text,                       -- spotify track id, image url, etc.

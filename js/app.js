@@ -14,6 +14,40 @@ let STATIONS = [];
 let PRESENTS = [];
 let LYRICS_QS = [];
 let EGGIE_QS = [];
+let BILBAO_QS = [];
+let COLOR_QS = [];
+
+// 24-colour palette for the synesthesia challenge (8 hues × 3 shades).
+// `id` is referenced by question.payload.correct.
+const COLOR_PALETTE = [
+  // Light row
+  { id: 'pink-light',      label: 'Light pink',  hex: '#ffd6e0' },
+  { id: 'red-coral',       label: 'Coral',       hex: '#ff8ea0' },
+  { id: 'orange-peach',    label: 'Peach',       hex: '#ffc499' },
+  { id: 'yellow-cream',    label: 'Cream',       hex: '#fff1b8' },
+  { id: 'green-mint',      label: 'Mint',        hex: '#a8e6cf' },
+  { id: 'blue-sky',        label: 'Sky blue',    hex: '#87ceeb' },
+  { id: 'purple-lavender', label: 'Lavender',    hex: '#c9b8e8' },
+  { id: 'grey-light',      label: 'Light grey',  hex: '#d6d6d6' },
+  // Medium row
+  { id: 'pink-medium',     label: 'Pink',        hex: '#ff5d8f' },
+  { id: 'red-medium',      label: 'Red',         hex: '#e63946' },
+  { id: 'orange-medium',   label: 'Orange',      hex: '#ff8c42' },
+  { id: 'yellow-medium',   label: 'Yellow',      hex: '#ffd23f' },
+  { id: 'green-medium',    label: 'Green',       hex: '#5fcfa3' },
+  { id: 'blue-medium',     label: 'Blue',        hex: '#3a86ff' },
+  { id: 'purple-medium',   label: 'Purple',      hex: '#9d4edd' },
+  { id: 'grey-medium',     label: 'Grey',        hex: '#7a7a7a' },
+  // Dark row
+  { id: 'pink-magenta',    label: 'Magenta',     hex: '#c2185b' },
+  { id: 'red-burgundy',    label: 'Burgundy',    hex: '#6a1a25' },
+  { id: 'orange-amber',    label: 'Burnt amber', hex: '#b8410e' },
+  { id: 'yellow-gold',     label: 'Gold',        hex: '#c8961a' },
+  { id: 'green-forest',    label: 'Forest',      hex: '#1f5132' },
+  { id: 'blue-navy',       label: 'Navy',        hex: '#0d2c5b' },
+  { id: 'purple-eggplant', label: 'Eggplant',    hex: '#3a0e3d' },
+  { id: 'grey-charcoal',   label: 'Charcoal',    hex: '#2a2a2a' }
+];
 let NIKLAS_TRAITS = [];
 let FOODS = [];
 let APP_QS = [];
@@ -73,7 +107,8 @@ async function hydrateContent() {
     questions: s.questions
   }));
   PRESENTS = presents.map(p => ({
-    id: p.id, emoji: p.emoji, name: p.name, price: p.price
+    id: p.id, emoji: p.emoji, name: p.name, price: p.price,
+    description: p.description, available: p.available
   }));
 
   qIdsByStation = Object.fromEntries(STATIONS.map(s => [s.id, s.questions.map(q => q.id)]));
@@ -94,6 +129,21 @@ async function hydrateContent() {
     q: q.prompt, sub: q.sub,
     opts: q.options.map(o => o.label),
     correct: q.options.findIndex(o => o.is_correct),
+    _qid: q.id
+  }));
+
+  // s11 bilbao / san sebastian
+  BILBAO_QS = (byId('s11')?.questions || []).map(q => ({
+    q: q.prompt, sub: q.sub,
+    opts: q.options.map(o => o.label),
+    correct: q.options.findIndex(o => o.is_correct),
+    _qid: q.id
+  }));
+
+  // s12 synesthesia
+  COLOR_QS = (byId('s12')?.questions || []).map(q => ({
+    q: q.prompt, sub: q.sub,
+    correct: q.payload?.correct,
     _qid: q.id
   }));
 
@@ -430,6 +480,7 @@ function renderRedFlag() {
   return `<div class="challenge-view"><button class="back-btn" onclick="exitStation()">← Map</button>
     <p class="q-title">🚩 Red flag bingo</p>
     <p class="q-sub">Tap every trait that sounds nothing like Niklas. There are 3 fake-good qualities hidden — find them.</p>
+    <p style="font-size:12px;color:var(--color-text-tertiary);font-style:italic;background:var(--color-background-secondary);padding:8px 12px;border-radius:var(--border-radius-md);margin:-6px 0 14px;line-height:1.5;">⚠️ Disclaimer: based on (mostly) fictional events. This challenge was written before we realised everything we'd heard about Niklas was actually true.</p>
     ${pills}${submit}</div>`;
 }
 window.togglePick = i => { const p = view.data.picks || {}; if (p[i]) delete p[i]; else p[i] = true; view.data.picks = p; render(); };
@@ -911,6 +962,112 @@ window.finishNm = () => {
   });
 };
 
+// s11 — BILBAO & SAN SEBASTIAN
+function renderBilbao() {
+  const idx = view.data.idx || 0;
+  const score = view.data.score || 0;
+  if (idx >= BILBAO_QS.length) {
+    const earned = score * 15;
+    awardCoins('s11', earned, { score, total: BILBAO_QS.length }).then(() => {
+      showModal(score === BILBAO_QS.length ? '🏆' : score >= 3 ? '😋' : '🥲',
+        score === BILBAO_QS.length ? '¡Perfecto!' : score >= 3 ? '¡Muy bien!' : 'Time for more pintxos',
+        `You got ${score} of ${BILBAO_QS.length} right. +${earned} XP.`,
+        [{ label: 'Back to map', action: () => { closeModal(); exitStation(); } }]);
+    });
+    return '<div class="challenge-view">Finishing…</div>';
+  }
+  const q = BILBAO_QS[idx];
+  const picked = view.data.picked;
+  const dots = BILBAO_QS.map((_,i) => `<div class="progress-dot ${i<idx?'done':i===idx?'active':''}"></div>`).join('');
+  const opts = q.opts.map((o,i) => {
+    let cls = 'opt-btn';
+    if (picked != null) { if (i === q.correct) cls += ' correct'; else if (i === picked) cls += ' wrong'; }
+    return `<button class="${cls}" ${picked != null ? 'disabled' : ''} onclick="pickBilbao(${i})">${escapeHtml(o)}</button>`;
+  }).join('');
+  const next = picked != null ? `<button class="submit-btn" onclick="nextBilbao()">${idx === BILBAO_QS.length-1 ? 'See results' : 'Next'}</button>` : '';
+  return `<div class="challenge-view"><button class="back-btn" onclick="exitStation()">← Map</button>
+    <div class="progress-dots">${dots}</div>
+    <p class="q-title">🇪🇸 Bilbao & San Sebastián</p>
+    <p class="q-sub" style="font-weight:600;color:var(--color-text-primary);">${escapeHtml(q.q)}</p>
+    ${q.sub ? `<p class="q-sub">${escapeHtml(q.sub)}</p>` : ''}
+    ${opts}${next}</div>`;
+}
+window.pickBilbao = i => { view.data.picked = i; if (i === BILBAO_QS[view.data.idx||0].correct) view.data.score = (view.data.score||0)+1; render(); };
+window.nextBilbao = () => { view.data.idx = (view.data.idx||0)+1; view.data.picked = null; render(); };
+
+// s12 — DEMONSTRATE SYNESTHESIA
+function renderColors() {
+  const idx = view.data.idx || 0;
+  const score = view.data.score || 0;
+  if (COLOR_QS.length === 0) {
+    return `<div class="challenge-view"><button class="back-btn" onclick="exitStation()">← Map</button>
+      <p class="q-title">🎨 Demonstrate synesthesia</p>
+      <div class="error-box">No questions loaded for this station yet. Run <code>add-synesthesia.sql</code> in Supabase and refresh.</div></div>`;
+  }
+  if (idx >= COLOR_QS.length) {
+    const earned = score * 25;
+    awardCoins('s12', earned, { score, total: COLOR_QS.length }).then(() => {
+      showModal(score === COLOR_QS.length ? '🎨' : score >= 2 ? '👁️' : '😵‍💫',
+        score === COLOR_QS.length ? 'Perfect synesthesia!' : score >= 2 ? 'Your wires are mostly crossed.' : 'No synesthesia detected.',
+        `You got ${score} of ${COLOR_QS.length} right. +${earned} XP.`,
+        [{ label: 'Back to map', action: () => { closeModal(); exitStation(); } }]);
+    });
+    return '<div class="challenge-view">Finishing…</div>';
+  }
+  const q = COLOR_QS[idx];
+  const picked = view.data.picked;
+  const showResult = view.data.showResult;
+  const dots = COLOR_QS.map((_,i) => `<div class="progress-dot ${i<idx?'done':i===idx?'active':''}"></div>`).join('');
+
+  const cells = COLOR_PALETTE.map(c => {
+    let cls = 'color-cell';
+    if (showResult) {
+      if (c.id === q.correct) cls += ' correct-cell';
+      else if (c.id === picked && picked !== q.correct) cls += ' wrong-cell';
+    } else if (picked === c.id) {
+      cls += ' selected';
+    }
+    const handler = !showResult ? `onclick="pickColor('${c.id}')"` : '';
+    return `<div class="${cls}" style="background:${c.hex};" title="${escapeHtml(c.label)}" ${handler}></div>`;
+  }).join('');
+
+  let result = '';
+  if (showResult) {
+    const correctColor = COLOR_PALETTE.find(c => c.id === q.correct);
+    const isCorrect = picked === q.correct;
+    result = `<p style="text-align:center;margin:14px 0;font-size:14px;font-weight:600;color:${isCorrect?'var(--color-text-success)':'var(--color-text-danger)'};">${isCorrect ? '✓ Correct!' : `Not quite. The answer was ${correctColor?.label}.`}</p>`;
+  }
+
+  let action;
+  if (showResult) {
+    action = `<button class="submit-btn" onclick="nextColor()">${idx === COLOR_QS.length-1 ? 'See results' : 'Next'}</button>`;
+  } else {
+    action = `<button class="submit-btn" onclick="submitColor()" ${!picked?'disabled':''}>Submit</button>`;
+  }
+
+  return `<div class="challenge-view"><button class="back-btn" onclick="exitStation()">← Map</button>
+    <div class="progress-dots">${dots}</div>
+    <p class="q-title">🎨 Demonstrate synesthesia</p>
+    <p class="q-sub">What colour do you feel when you see…</p>
+    <div class="color-object">${escapeHtml(q.q)}</div>
+    ${q.sub ? `<p class="q-sub" style="text-align:center;margin-top:-8px;">${escapeHtml(q.sub)}</p>` : ''}
+    <div class="color-grid">${cells}</div>
+    ${result}${action}</div>`;
+}
+window.pickColor = id => { view.data.picked = id; render(); };
+window.submitColor = () => {
+  const q = COLOR_QS[view.data.idx || 0];
+  if (view.data.picked === q.correct) view.data.score = (view.data.score || 0) + 1;
+  view.data.showResult = true;
+  render();
+};
+window.nextColor = () => {
+  view.data.idx = (view.data.idx || 0) + 1;
+  view.data.picked = null;
+  view.data.showResult = false;
+  render();
+};
+
 // =====================================================================
 // leaderboard
 // =====================================================================
@@ -955,7 +1112,7 @@ function renderLeaderboard() {
 const renderers = {
   s1: renderLyrics, s2: renderJob, s3: renderRedFlag, s4: renderFood,
   s5: renderApp,    s6: renderWA,  s7: renderCats,    s8: renderPool,
-  s9: renderAnimals, s10: renderNochMal
+  s9: renderAnimals, s10: renderNochMal, s11: renderBilbao, s12: renderColors
 };
 
 function render() {
@@ -976,23 +1133,30 @@ function render() {
   const c = document.getElementById('content');
   if (view.station) { c.innerHTML = renderers[view.station]?.() || ''; return; }
   if (view.tab === 'map') {
-    c.innerHTML = '<div class="station-grid">' + STATIONS.map(s =>
-      `<div class="station-card ${state.completed[s.id]?'done':''} ${!s.ready?'locked':''}" onclick="openStation('${s.id}')">
-        ${state.completed[s.id] ? '<div class="station-done-badge">✓</div>' : ''}
+    c.innerHTML = '<div class="station-grid">' + STATIONS.map((s, i) => {
+      const num = String(i + 1).padStart(2, '0');
+      return `<div class="station-card ${state.completed[s.id]?'done':''} ${!s.ready?'locked':''}" data-num="${num}" onclick="openStation('${s.id}')">
         <div class="station-icon">${s.icon}</div>
         <p class="station-name">${escapeHtml(s.name)}</p>
         <p class="station-desc">${escapeHtml(s.desc||'')}</p>
-      </div>`).join('') + '</div>';
+      </div>`;
+    }).join('') + '</div>';
   } else if (view.tab === 'presents') {
     c.innerHTML = '<div class="present-grid">' + PRESENTS.map(p => {
       const owned = state.owned[p.id];
-      const canBuy = state.coins >= p.price && !owned;
+      const unavailable = p.available === false;
+      const canBuy = state.coins >= p.price && !owned && !unavailable;
       const redeemed = owned?.redeemed_at;
-      return `<div class="present-card ${owned?'owned':''}">
+      const cls = `present-card ${owned?'owned':''} ${unavailable?'unavailable':''}`;
+      const label = owned
+        ? (redeemed ? '✓ Redeemed' : '✓ Unlocked')
+        : unavailable ? 'Coming soon™' : 'Unlock';
+      return `<div class="${cls}">
         <div class="present-emoji">${p.emoji}</div>
         <p class="present-name">${escapeHtml(p.name)}</p>
+        ${p.description ? `<p class="present-desc">${escapeHtml(p.description)}</p>` : ''}
         <p class="present-price">${p.price} XP</p>
-        <button class="buy-btn ${owned?'owned-btn':''}" ${owned||!canBuy?'disabled':''} onclick="${owned?'':`buyPresent('${p.id}')`}">${owned ? (redeemed ? '✓ Redeemed' : '✓ Unlocked') : 'Unlock'}</button>
+        <button class="buy-btn ${owned?'owned-btn':''}" ${owned||!canBuy?'disabled':''} onclick="${owned||unavailable?'':`buyPresent('${p.id}')`}">${label}</button>
       </div>`;
     }).join('') + '</div>';
   } else if (view.tab === 'leaderboard') {
@@ -1008,6 +1172,6 @@ function renderCard() {
     <p class="card-sub">Another year full of love and beautiful memories is ahead of you. Keep spreading your shiny happiness to everyone around you.</p>
     <img src="./card.jpg" alt="Birthday card" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
     <p style="display:none;color:var(--color-text-danger);font-size:13px;margin-top:10px;">Card image not found. Drop <code>card.jpg</code> into the project root.</p>
-    <p class="card-footer">— with love, Ege 🎂</p>
+    <p class="card-footer">— with looooooooooooots of love, Askisi 🎂</p>
   </div>`;
 }
